@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FLIMKART • Made in India</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#f1f3f6}
+header{background:#2874f0;color:#fff;padding:12px;text-align:center;position:sticky;top:0;z-index:10}
+.search{padding:10px}.search input{width:100%;padding:12px;border-radius:8px;border:1px solid #ddd}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:0 10px 10px}
+.cats button{padding:8px 14px;border-radius:20px;border:1px solid #2874f0;background:#fff;color:#2874f0;white-space:nowrap}
+.cats button.active{background:#2874f0;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px}
+.card{background:#fff;border-radius:10px;padding:10px;text-align:center}
+.card img{width:100%;height:160px;object-fit:cover;border-radius:8px;background:#eee}
+.card h3{font-size:14px;margin:8px 0 4px;height:34px;overflow:hidden}
+.price{color:#388e3c;font-weight:bold}.old{color:#888;text-decoration:line-through;font-size:12px;margin-left:5px}
+.card button{width:100%;margin-top:8px;padding:9px;background:#ff9f00;color:#fff;border:none;border-radius:6px;font-weight:bold}
+.popup{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:15px;z-index:99}
+.box{background:#fff;width:100%;max-width:400px;border-radius:12px;padding:18px;max-height:90vh;overflow:auto}
+.box input,.box textarea{width:100%;padding:11px;margin:6px 0;border:1px solid #ddd;border-radius:8px;font-size:15px}
+.btn{width:100%;padding:12px;background:#2874f0;color:#fff;border:none;border-radius:8px;font-weight:bold;margin-top:10px;font-size:16px}
+.btn2{background:#25D366}
+.qr{width:230px;height:230px;object-fit:contain;display:block;margin:12px auto;border:1px solid #eee;background:#fff}
+.center{text-align:center}
+.upibtn{display:block;padding:13px;background:#5f259f;color:#fff;border-radius:8px;text-decoration:none;font-weight:bold;margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>FLIMKART</h1><p>Made in India • Pay via UPI</p></header>
+<div class="search"><input id="search" placeholder="Search..." oninput="show()"></div>
+<div class="cats" id="cats"></div>
+<div class="grid" id="grid"></div>
+
+<div class="popup" id="formPopup"><div class="box">
+<h3 id="formTitle">Delivery Address</h3>
+<input id="fName" placeholder="Full Name *">
+<input id="fPhone" placeholder="Mobile Number *">
+<textarea id="fAddr" placeholder="Full Address *"></textarea>
+<input id="fPin" placeholder="Pincode *">
+<button class="btn" onclick="goPayment()">CONTINUE TO PAYMENT →</button>
+<button class="btn" style="background:#eee;color:#333" onclick="closeAll()">Cancel</button>
+</div></div>
+
+<div class="popup" id="payPopup"><div class="box center">
+<h3>Scan & Pay - UPI</h3>
+<p id="payText"></p>
+<img id="upiQR" class="qr">
+<p><b>UPI ID: bajajfinancedelhi00@okaxis</b><br>FLIMKART</p>
+<a id="upiBtn" href="#" class="upibtn">💳 UPI APP SE DIRECT PAY KARO</a>
+<button class="btn btn2" onclick="orderDone()">✅ I HAVE PAID - CONFIRM ORDER</button>
+<button class="btn" style="background:#eee;color:#333" onclick="closeAll()">Cancel</button>
+</div></div>
+
+<script>
+// ===== TUMHARA UPI ID - ADD HO GAYA =====
+let MY_UPI = "bajajfinancedelhi00@okaxis";
+let MY_NAME = "FLIMKART";
+// ==========================================
+
+let products=[
+{id:1,name:"pc chandra Gold Plated Necklace",cat:"Necklace",price:499,old:9999,img:"1.jpg"},
+{id:2,name:"pc chandra Diamond Necklace",cat:"Necklace",price:599,old:9999,img:"2.jpg"},
+{id:3,name:"Palmonas Rose Gold Necklace",cat:"Necklace",price:499,old:3099,img:"3.jpg"},
+{id:4,name:"Palmonas Pearl Necklace",cat:"Necklace",price:549,old:2099,img:"4.jpg"},
+{id:5,name:"Palmonas Kundan Necklace",cat:"Necklace",price:799,old:1599,img:"5.jpg"},
+{id:6,name:"PalmonasChoker Necklace",cat:"Necklace",price:449,old:899,img:"6.jpg"},
+{id:7,name:"Palmonas Temple Necklace",cat:"Necklace",price:799,old:1799,img:"7.jpg"},
+{id:8,name:"Aristocrat Men Winter Jacket - Black",cat:"Jacket",price:799,old:1999,img:"8.jpg"},
+{id:9,name:"puma Women Denim Jacket",cat:"Jacket",price:999,old:2199,img:"9.jpg"},
+{id:10,name:"Tomy Hilfiger Luxury Smart Watch - Black",cat:"Watch",price:699,old:2999,img:"10.jpg"},
+{id:11,name:"Lakme Lipstick - Red",cat:"Makeup",price:199,old:2599,img:"11.jpg"},
+{id:12,name:"Lakme Lipstick - Pink",cat:"Makeup",price:199,old:2999,img:"12.jpg"},
+{id:13,name:"Lakme Matte Lipstick",cat:"Makeup",price:249,old:1999,img:"13.jpg"},
+{id:14,name:"Lakme Liquid Lipstick",cat:"Makeup",price:99,old:1999,img:"14.jpg"},
+{id:15,name:"lakme Eyeliner - Black",cat:"Makeup",price:89,old:1999,img:"15.jpg"},
+];
+let activeCat="All", selected=null;
+let cats=["All",...new Set(products.map(p=>p.cat))];
+document.getElementById("cats").innerHTML=cats.map(c=>`<button class="${c==activeCat?'active':''}" onclick="setCat('${c}')">${c}</button>`).join("");
+function setCat(c){activeCat=c;document.querySelectorAll(".cats button").forEach(b=>b.classList.toggle("active",b.textContent==c));show();}
+function show(){let q=document.getElementById("search").value.toLowerCase();let list=products.filter(p=>(activeCat=="All"||p.cat==activeCat)&&p.name.toLowerCase().includes(q));document.getElementById("grid").innerHTML=list.map(p=>`<div class="card"><img src="${p.img}" onerror="this.src='https://via.placeholder.com/300?text=${p.id}'"><h3>${p.name}</h3><div><span class="price">₹${p.price}</span><span class="old">₹${p.old}</span></div><button onclick="buy(${p.id})">BUY NOW</button></div>`).join("");}
+function buy(id){selected=products.find(p=>p.id==id);document.getElementById("formTitle").innerText="Delivery Address - "+selected.name;document.getElementById("formPopup").style.display="flex";}
+function goPayment(){
+let n=document.getElementById("fName").value, ph=document.getElementById("fPhone").value, a=document.getElementById("fAddr").value, pin=document.getElementById("fPin").value;
+if(!n||!ph||!a||!pin){alert("Please fill full address!");return;}
+document.getElementById("formPopup").style.display="none";
+document.getElementById("payText").innerHTML=`<b>${selected.name}</b><br>Total Pay: <b>₹${selected.price}</b><br>Deliver to: ${n}, ${a}, ${pin}`;
+let upiLink = `upi://pay?pa=${MY_UPI}&pn=${encodeURIComponent(MY_NAME)}&am=${selected.price}&cu=INR&tn=${encodeURIComponent("FLIMKART Order "+selected.name)}`;
+document.getElementById("upiQR").src = "https://api.qrserver.com/v1/create-qr-code/?size=230x230&data=" + encodeURIComponent(upiLink);
+document.getElementById("upiBtn").href = upiLink;
+document.getElementById("payPopup").style.display="flex";
+}
+function orderDone(){alert("Order Confirm Ho Gaya! ✅\n"+selected.name+" - ₹"+selected.price+"\nPayment UPI: "+MY_UPI+"\nHum jald call karenge!");closeAll();}
+function closeAll(){document.getElementById("formPopup").style.display="none";document.getElementById("payPopup").style.display="none";}
+show();
+</script>
+</body>
+</html>
